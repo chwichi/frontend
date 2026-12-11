@@ -1,0 +1,51 @@
+/* 모바일 우선. PC에서는 같은 화면을 가운데에 최대 480px로 보여줌 */
+.page-area {
+  max-width: var(--page-max-width);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  /* 아이폰 노치·홈 표시줄을 피함 */
+  padding: calc(var(--space-6) + env(safe-area-inset-top))
+    calc(var(--space-4) + env(safe-area-inset-right))
+    calc(var(--space-6) + env(safe-area-inset-bottom))
+    calc(var(--space-4) + env(safe-area-inset-left));
+}
+
+.page-area.with-tabs {
+  padding-bottom: calc(var(--tab-bar-height) + var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.tab-bar {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-radius: var(--space-6) var(--space-6) 0 0;
+  background: var(--color-surface);
+  box-shadow: 0 -2px 12px rgb(72 64 86 / 8%);
+}
+
+.tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--tab-bar-height);
+  color: var(--color-text-sub);
+  font-size: var(--text-sub);
+  text-decoration: none;
+}
+
+.tab[aria-current='page'] {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.tab svg {
+  width: 24px;
+  height: 24px;
+}
