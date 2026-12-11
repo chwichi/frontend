@@ -1,0 +1,40 @@
+/* 공통 디자인 값. 브랜드 색·글꼴이 확정되면(W02-6-2a) 이 파일의 값만 바꾸면 됨 */
+:root {
+  /* 색: 가현 시안(W02-1-2 3안)에서 뽑은 임시 값 */
+  --color-bg: #f3ebf2;
+  --color-surface: #ffffff;
+  --color-soft: #dcd3e0;
+  --color-border: #e0d8e2;
+  --color-primary: #484056;
+  --color-on-primary: #ffffff;
+  --color-text: #3d3943;
+  --color-text-sub: #66616a;
+  --color-rating-high: #66616a;
+  --color-rating-mid: #b7afc2;
+  --color-rating-low: #e6d7cc;
+  --color-danger: #a3343c;
+
+  /* 글꼴 */
+  --font-base:
+    -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic',
+    sans-serif;
+  --text-title: 1.5rem; /* 24px 화면 제목 */
+  --text-card-title: 1.125rem; /* 18px 카드 제목 */
+  --text-body: 0.9375rem; /* 15px 본문 */
+  --text-sub: 0.8125rem; /* 13px 보조 글자 */
+
+  /* 간격 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* 모양·크기 */
+  --radius-card: 16px;
+  --radius-round: 999px;
+  --touch-min: 44px;
+  --page-max-width: 480px;
+  --tab-bar-height: 64px;
+}
