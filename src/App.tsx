@@ -1,121 +1,132 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  type CategorySummary,
+  type ItemWithRating,
+  type RatingValue,
+  getCategories,
+  getItems,
+  saveRating,
+} from './api'
 import './App.css'
 
+// W02-4-1 연결 검증용 화면 (웹 → Spring → DB 샘플 저장·조회). 실제 화면은 W03에서 구현
+const RATING_OPTIONS: { value: RatingValue; label: string }[] = [
+  { value: 'HIGH', label: '상' },
+  { value: 'MID', label: '중' },
+  { value: 'LOW', label: '하' },
+]
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [categories, setCategories] = useState<CategorySummary[]>([])
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [items, setItems] = useState<ItemWithRating[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [savingItemId, setSavingItemId] = useState<string | null>(null)
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const data = await getCategories()
+      setCategories(data)
+      setSelectedId((current) => current ?? data[0]?.id ?? null)
+    } catch {
+      setError('카테고리를 불러오지 못했어요.')
+    }
+  }, [])
+
+  useEffect(() => {
+    // 첫 화면 진입 시 카테고리 목록을 서버에서 불러옴
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadCategories()
+  }, [loadCategories])
+
+  useEffect(() => {
+    if (selectedId === null) return
+    let cancelled = false
+    getItems(selectedId)
+      .then((data) => {
+        if (!cancelled) setItems(data)
+      })
+      .catch(() => {
+        if (!cancelled) setError('항목을 불러오지 못했어요.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedId])
+
+  async function handleRate(item: ItemWithRating, value: RatingValue) {
+    // 같은 값을 다시 누르면 평가 해제(null)
+    const next = item.rating === value ? null : value
+    const previous = item.rating
+    setError(null)
+    setSavingItemId(item.itemId)
+    setItems((list) =>
+      list.map((it) => (it.itemId === item.itemId ? { ...it, rating: next } : it)),
+    )
+    try {
+      await saveRating(item.itemId, next)
+      await loadCategories()
+    } catch {
+      // 저장 실패 시 화면 값을 원래대로 되돌리고 안내
+      setItems((list) =>
+        list.map((it) => (it.itemId === item.itemId ? { ...it, rating: previous } : it)),
+      )
+      setError('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setSavingItemId(null)
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main className="page">
+      <h1>평가 저장 연결 확인</h1>
+      <p className="note">W02-4-1 샘플 화면 · 테스트 회원 1명 고정</p>
 
-      <div className="ticks"></div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <nav className="categories" aria-label="카테고리">
+        {categories.map((category) => (
+          <button
+            key={category.id}
+            type="button"
+            className={category.id === selectedId ? 'category selected' : 'category'}
+            aria-pressed={category.id === selectedId}
+            onClick={() => setSelectedId(category.id)}
+          >
+            {category.name}
+            <span className="count">
+              {category.ratedCount}/{category.totalCount}
+            </span>
+          </button>
+        ))}
+      </nav>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <ul className="items">
+        {items.map((item) => (
+          <li key={item.itemId} className="item">
+            <span className="item-name">{item.name}</span>
+            <span className="ratings" role="group" aria-label={`${item.name} 평가`}>
+              {RATING_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={item.rating === option.value ? 'rating selected' : 'rating'}
+                  aria-pressed={item.rating === option.value}
+                  disabled={savingItemId === item.itemId}
+                  onClick={() => handleRate(item, option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </main>
   )
 }
 
