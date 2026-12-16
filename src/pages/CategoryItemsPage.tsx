@@ -80,7 +80,7 @@ function LoadedItems({ category, items: loadedItems }: { category: CategorySumma
   const [pickerId, setPickerId] = useState<string | null>(null)
   // 필터를 보는 중에 평가를 바꾼 항목은 필터를 바꿀 때까지 그대로 둠(눌렀을 때 줄이 사라져 화면이 튀지 않게)
   const [pinnedIds, setPinnedIds] = useState<string[]>([])
-  const { items, failures, changeRating, changeMemo, retry } = useItemEdits(loadedItems)
+  const { items, failures, slow, changeRating, changeMemo, retry } = useItemEdits(loadedItems)
 
   // 선택지가 열려 있을 때 그 바깥을 누르거나 Esc를 누르면 값을 바꾸지 않고 닫음
   useEffect(() => {
@@ -150,6 +150,8 @@ function LoadedItems({ category, items: loadedItems }: { category: CategorySumma
               expanded={expandedId === item.itemId}
               pickerOpen={pickerId === item.itemId}
               failure={failures[item.itemId]}
+              savingRating={Boolean(slow[item.itemId]?.rating)}
+              savingMemo={Boolean(slow[item.itemId]?.memo)}
               onToggleExpand={() => setExpandedId(expandedId === item.itemId ? null : item.itemId)}
               onOpenPicker={() => setPickerId(item.itemId)}
               onPick={(rating) => pick(item.itemId, rating)}

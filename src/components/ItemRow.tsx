@@ -11,6 +11,9 @@ interface Props {
   expanded: boolean
   pickerOpen: boolean
   failure?: SaveFailure
+  /** 저장이 오래 걸리는 중(1초 넘게). 해당 칸 안에 로딩 표시를 보여줌 */
+  savingRating?: boolean
+  savingMemo?: boolean
   onToggleExpand: () => void
   onOpenPicker: () => void
   /** 상·중·하를 고르면 그 값, 이미 고른 값을 다시 누르면 null(해제) */
@@ -25,6 +28,8 @@ function ItemRow({
   expanded,
   pickerOpen,
   failure,
+  savingRating = false,
+  savingMemo = false,
   onToggleExpand,
   onOpenPicker,
   onPick,
@@ -50,7 +55,7 @@ function ItemRow({
             aria-label={`평가 ${RATING_LABEL[item.rating]}, 바꾸기`}
             onClick={onOpenPicker}
           >
-            {RATING_LABEL[item.rating]}
+            {savingRating ? <span className="spinner" aria-hidden="true" /> : RATING_LABEL[item.rating]}
           </button>
         ) : (
           <button
@@ -59,7 +64,7 @@ function ItemRow({
             aria-label="아직 평가하지 않았어요, 평가하기"
             onClick={onOpenPicker}
           >
-            ›
+            {savingRating ? <span className="spinner" aria-hidden="true" /> : '›'}
           </button>
         )}
 
@@ -87,9 +92,17 @@ function ItemRow({
           label={`${item.name} 메모`}
           saved={item.memo}
           hidden={pickerOpen}
+          saving={savingMemo}
           onCommit={onCommitMemo}
         />
       </div>
+
+      {/* 화면에는 스피너만 보이고, 스크린리더에는 저장 중임을 알림 */}
+      {(savingRating || savingMemo) && !failure && (
+        <span className="visually-hidden" role="status">
+          저장 중
+        </span>
+      )}
 
       {failure && (
         <p className="save-error" role="alert">
