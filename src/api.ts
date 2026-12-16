@@ -11,6 +11,8 @@ export interface ItemWithRating {
   itemId: string
   name: string
   rating: RatingValue | null
+  /** 저장된 메모. 없으면 null (이전 응답과의 호환을 위해 생략될 수도 있음) */
+  memo?: string | null
 }
 
 export class ApiError extends Error {
@@ -49,4 +51,11 @@ export const saveRating = (itemId: string, rating: RatingValue | null) =>
   request<{ itemId: string; rating: RatingValue | null }>(
     `/api/ratings/${encodeURIComponent(itemId)}`,
     { method: 'PUT', body: JSON.stringify({ rating }) },
+  )
+
+/** 메모 저장. null이나 빈 글자는 메모 삭제. keepalive는 화면이 닫히는 순간의 저장 시도용 */
+export const saveMemo = (itemId: string, memo: string | null, options?: { keepalive?: boolean }) =>
+  request<{ itemId: string; memo: string | null }>(
+    `/api/ratings/${encodeURIComponent(itemId)}/memo`,
+    { method: 'PUT', body: JSON.stringify({ memo }), keepalive: options?.keepalive },
   )
