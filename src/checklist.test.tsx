@@ -190,7 +190,9 @@ describe('항목 목록 (SCR-07)', () => {
 
     const rows = await screen.findAllByRole('listitem')
     expect(within(rows[0]).getByText('상')).toBeTruthy()
-    expect(within(rows[1]).getByRole('img', { name: '아직 평가하지 않았어요' })).toBeTruthy()
+    expect(
+      within(rows[1]).getByRole('button', { name: '아직 평가하지 않았어요, 평가하기' }),
+    ).toBeTruthy()
     expect(within(rows[1]).queryByText('상')).toBeNull()
   })
 
@@ -267,7 +269,9 @@ describe('항목 목록 (SCR-07)', () => {
   it('뒤로 버튼으로 카테고리 목록에 돌아간다', async () => {
     mockServer()
     openAt('/checklist/1')
-    fireEvent.click(await screen.findByRole('link', { name: '뒤로' }))
+    await heading('창작·감상 활동')
+    await screen.findByText('소설 읽기')
+    fireEvent.click(screen.getByRole('link', { name: '뒤로' }))
     await heading('취향 체크리스트')
   })
 })

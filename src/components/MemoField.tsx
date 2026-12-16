@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { clampMemo, MEMO_MAX_LENGTH } from '../lib/memo'
+
+interface Props {
+  label: string
+  /** 서버에 저장된 메모 */
+  saved: string | null
+  /** 저장 요청. 저장되면 true */
+  onCommit: (text: string, keepalive: boolean) => Promise<boolean>
+}
+
+/**
+ * 항목 안에서 바로 쓰는 한 줄 메모 (팝업 없음).
+ * 입력칸을 벗어날 때, 화면이 가려질 때, 화면을 떠날 때 저장함. 바뀐 게 없으면 요청하지 않음.
+ * 글자 수 제한은 한글 조합이 끝난 뒤에 적용해서 쓰는 도중 글자가 잘리지 않게 함
+ */
+function MemoField({ label, saved, onCommit }: Props) {
+  const [text, setText] = useState(saved ?? '')
+  const composing = useRef(false)
+  // 마지막으로 저장했거나 저장을 요청한 값. 같은 값을 거듭 보내지 않기 위함
+  const sent = useRef(saved ?? '')
+  const latest = useRef({ text, onCommit })
+  useEffect(() => {
+    latest.current = { text, onCommit }
+  })
+
+  const flush = useCallback((keepalive: boolean) => {
+    const value = latest.current.text.trim()
+    if (value === sent.current) return
+    const previous = sent.current
+    sent.current = value
+    void latest.current.onCommit(value, keepalive).then((ok) => {
+      // 실패하면 다음에 입력칸을 벗어날 때 다시 시도하도록 되돌림
+      if (!ok) sent.current = previous
+    })
+  }, [])
+
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') flush(true)
+    }
+    const onPageHide = () => flush(true)
+    document.addEventListener('visibilitychange', onHidden)
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden)
+      window.removeEventListener('pagehide', onPageHide)
+      // 다른 화면으로 이동해 입력칸이 사라질 때
+      flush(true)
+    }
+  }, [flush])
+
+  return (
+    <input
+      className="memo-input"
+      type="text"
+      value={text}
+      placeholder={`짧은 메모 (${MEMO_MAX_LENGTH}자까지)`}
+      aria-label={label}
+      enterKeyHint="done"
+      autoComplete="off"
+      onChange={(event) => {
+        const value = event.target.value
+        setText(composing.current ? value : clampMemo(value))
+      }}
+      onCompositionStart={() => {
+        composing.current = true
+      }}
+      onCompositionEnd={(event) => {
+        composing.current = false
+        setText(clampMemo(event.currentTarget.value))
+      }}
+      onFocus={(event) => {
+        // 키보드가 올라온 뒤에도 입력칸이 가려지지 않게 화면 가운데로 맞춤
+        const input = event.currentTarget
+        window.setTimeout(() => {
+          if (input.isConnected) input.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+        }, 300)
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur()
+      }}
+      onBlur={() => {
+        flush(false)
+        setText((current) => current.trim())
+      }}
+    />
+  )
+}
+
+export default MemoField

@@ -35,66 +35,6 @@
   list-style: none;
 }
 
-.item-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-/* 항목명이 길면 한 줄 말줄임, 누르면 전체 이름 (CHK-15) */
-.item-name {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--touch-min);
-  padding: 0;
-  border: 0;
-  background: none;
-  font-weight: 600;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.item-name.expanded {
-  white-space: normal;
-  overflow: visible;
-}
-
-.rating-badge,
-.rating-none {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  min-width: var(--touch-min);
-  min-height: 36px;
-  border-radius: var(--space-3);
-  font-weight: 700;
-}
-
-.rating-HIGH {
-  background: var(--color-rating-high);
-  color: var(--color-on-primary);
-}
-
-.rating-MID {
-  background: var(--color-rating-mid);
-  color: var(--color-text);
-}
-
-.rating-LOW {
-  background: var(--color-rating-low);
-  color: var(--color-text);
-}
-
-/* 미평가는 빈칸처럼 보이되 이후 평가를 누를 자리임을 › 로 표시 */
-.rating-none {
-  color: var(--color-text-sub);
-  font-size: var(--text-card-title);
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;
