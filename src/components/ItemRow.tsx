@@ -18,6 +18,7 @@ interface Props {
   onOpenPicker: () => void
   /** 상·중·하를 고르면 그 값, 이미 고른 값을 다시 누르면 null(해제) */
   onPick: (rating: RatingValue | null) => void
+  onMemoDraft: (text: string) => void
   onCommitMemo: (text: string, keepalive: boolean) => Promise<boolean>
   onRetry: () => void
 }
@@ -33,6 +34,7 @@ function ItemRow({
   onToggleExpand,
   onOpenPicker,
   onPick,
+  onMemoDraft,
   onCommitMemo,
   onRetry,
 }: Props) {
@@ -93,6 +95,7 @@ function ItemRow({
           saved={item.memo}
           hidden={pickerOpen}
           saving={savingMemo}
+          onDraft={onMemoDraft}
           onCommit={onCommitMemo}
         />
       </div>

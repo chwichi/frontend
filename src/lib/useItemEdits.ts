@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { saveMemo, saveRating, type ItemWithRating, type RatingValue } from '../api'
+import { normalizeMemo } from './memo'
 
 /** 화면에서 쓰는 항목. 서버에서 받은 값에 이번 방문 중 바꾼 값을 덮어 씀 */
 export interface EditableItem {
@@ -77,6 +78,12 @@ export function useItemEdits(items: ItemWithRating[]) {
     itemsRef.current = items
   })
 
+  // 메모 입력칸에 지금 적혀 있는 글자(다시 시도는 실패한 옛 글자가 아니라 이 값을 기준으로 함)
+  const drafts = useRef(new Map<string, string>())
+  const setDraft = useCallback((itemId: string, text: string) => {
+    drafts.current.set(itemId, text)
+  }, [])
+
   const ratingSlots = useRef(new Map<string, Slot<RatingValue | null>>())
   const memoSlots = useRef(new Map<string, Slot<string>>())
 
@@ -140,21 +147,23 @@ export function useItemEdits(items: ItemWithRating[]) {
       if (slot.inflight) return waitUntilIdle(slot)
 
       slot.inflight = true
-      slot.slowTimer = window.setTimeout(() => setSlowFlag(itemId, kind, true), SLOW_SAVE_MS)
       let failed: { value: T } | null = null
       while (slot.pending) {
         const { value: next, keepalive: keep } = slot.pending
         slot.pending = null
+        // 요청 하나가 1초를 넘길 때만 저장 중으로 표시(짧은 저장이 이어질 때는 표시하지 않음)
+        slot.slowTimer = window.setTimeout(() => setSlowFlag(itemId, kind, true), SLOW_SAVE_MS)
         try {
           slot.confirmed = await send(next, keep)
           failed = null
         } catch {
           failed = { value: next }
+        } finally {
+          window.clearTimeout(slot.slowTimer)
+          slot.slowTimer = null
         }
       }
       slot.inflight = false
-      if (slot.slowTimer !== null) window.clearTimeout(slot.slowTimer)
-      slot.slowTimer = null
       setSlowFlag(itemId, kind, false)
       if (failed) onFailed(failed.value, slot.confirmed)
       slot.waiters.splice(0).forEach((resolve) => resolve(failed === null))
@@ -223,11 +232,18 @@ export function useItemEdits(items: ItemWithRating[]) {
     (itemId: string) => {
       const failure = failures[itemId]
       if (!failure) return
-      if (failure.kind === 'rating') void changeRating(itemId, failure.value)
-      else void changeMemo(itemId, failure.value)
+      if (failure.kind === 'rating') {
+        void changeRating(itemId, failure.value)
+        return
+      }
+      const text = normalizeMemo(drafts.current.get(itemId) ?? failure.value)
+      const saved = mergedRef.current.find((item) => item.itemId === itemId)?.memo ?? ''
+      // 그 사이 입력칸을 서버 값과 같게 되돌렸다면 보낼 것이 없음
+      if (text === saved) clearFailure(itemId, 'memo')
+      else void changeMemo(itemId, text)
     },
-    [failures, changeRating, changeMemo],
+    [failures, changeRating, changeMemo, clearFailure],
   )
 
-  return { items: merged, failures, slow, changeRating, changeMemo, retry }
+  return { items: merged, failures, slow, changeRating, changeMemo, setDraft, retry }
 }

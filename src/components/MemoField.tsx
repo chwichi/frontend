@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { clampMemo, MEMO_MAX_LENGTH } from '../lib/memo'
+import { clampMemo, MEMO_MAX_LENGTH, normalizeMemo } from '../lib/memo'
 
 interface Props {
   label: string
@@ -9,6 +9,8 @@ interface Props {
   saving?: boolean
   /** 서버에 저장된 메모 */
   saved: string | null
+  /** 입력칸의 글자가 바뀔 때마다 알림(저장 실패 뒤 다시 시도의 기준값) */
+  onDraft?: (text: string) => void
   /** 저장 요청. 저장되면 true */
   onCommit: (text: string, keepalive: boolean) => Promise<boolean>
 }
@@ -18,23 +20,35 @@ interface Props {
  * 입력칸을 벗어날 때, 화면이 가려질 때, 화면을 떠날 때 저장함. 바뀐 게 없으면 요청하지 않음.
  * 글자 수 제한은 한글 조합이 끝난 뒤에 적용해서 쓰는 도중 글자가 잘리지 않게 함
  */
-function MemoField({ label, saved, hidden = false, saving = false, onCommit }: Props) {
+function MemoField({ label, saved, hidden = false, saving = false, onDraft, onCommit }: Props) {
   const [text, setText] = useState(saved ?? '')
   const composing = useRef(false)
-  // 마지막으로 저장했거나 저장을 요청한 값. 같은 값을 거듭 보내지 않기 위함
-  const sent = useRef(saved ?? '')
-  const latest = useRef({ text, saved, onCommit })
+  // 서버에 저장된 것으로 아는 값, 그리고 아직 응답을 기다리는 가장 최근 요청의 값.
+  // 이 둘과 같은 글자는 다시 보내지 않음
+  const confirmed = useRef(saved ?? '')
+  const pending = useRef<string | null>(null)
+  const outstanding = useRef(0)
+  const latest = useRef({ text, onCommit, onDraft })
   useEffect(() => {
-    latest.current = { text, saved, onCommit }
+    latest.current = { text, onCommit, onDraft }
+    onDraft?.(text)
   })
+  // 서버에 저장된 값이 바뀌면(다시 시도 성공 포함) 기준값도 맞춤
+  useEffect(() => {
+    confirmed.current = saved ?? ''
+  }, [saved])
 
   const flush = useCallback((keepalive: boolean) => {
-    const value = latest.current.text.trim()
-    if (value === sent.current) return
-    sent.current = value
+    // 조합 중이라 20자를 넘은 글자도 여기서 자름(서버가 거절하지 않게)
+    const value = normalizeMemo(latest.current.text)
+    if (value === (pending.current ?? confirmed.current)) return
+    pending.current = value
+    outstanding.current += 1
     void latest.current.onCommit(value, keepalive).then((ok) => {
-      // 실패하면 서버에 저장된 값으로 돌려놓아, 다음에 입력칸을 벗어날 때 다시 시도하게 함
-      if (!ok) sent.current = latest.current.saved ?? ''
+      outstanding.current -= 1
+      if (ok) confirmed.current = value
+      // 실패하면 confirmed는 그대로라서 다음에 입력칸을 벗어날 때 다시 시도함
+      if (outstanding.current === 0) pending.current = null
     })
   }, [])
 

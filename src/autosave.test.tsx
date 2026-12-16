@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CategorySummary, ItemWithRating } from './api'
+import { REQUEST_TIMEOUT_MS, type CategorySummary, type ItemWithRating } from './api'
 import { SLOW_SAVE_MS } from './lib/useItemEdits'
 import { routes } from './routes'
 
@@ -35,7 +35,11 @@ function mockHeldServer() {
         return Promise.resolve(json(ITEMS))
       }
       const body = JSON.parse(String(init?.body))
-      return new Promise<Response>((resolve) => {
+      return new Promise<Response>((resolve, reject) => {
+        // 시간 제한(AbortController)으로 취소되면 실제 fetch처럼 실패함
+        init?.signal?.addEventListener('abort', () =>
+          reject(new DOMException('The operation was aborted.', 'AbortError')),
+        )
         puts.push({
           url,
           body,
@@ -326,5 +330,118 @@ describe('현재값 복원', () => {
       window.dispatchEvent(event)
     })
     expect(itemsLoads()).toBe(1)
+  })
+})
+
+describe('후속 수정: 리뷰에서 확인된 문제', () => {
+  const spinners = (name: string) => row(name).querySelectorAll('.spinner').length
+
+  it('화면이 가려질 때 조합 중이라 20자를 넘은 글자도 20자로 맞춰 보낸다', async () => {
+    const { puts } = mockHeldServer()
+    await openItems()
+
+    const input = memoInput('방탈출')
+    fireEvent.compositionStart(input)
+    fireEvent.change(input, { target: { value: '가'.repeat(25) } })
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+    try {
+      document.dispatchEvent(new Event('visibilitychange'))
+    } finally {
+      Reflect.deleteProperty(document, 'visibilityState')
+    }
+
+    expect(puts).toHaveLength(1)
+    expect(puts[0].body).toEqual({ memo: '가'.repeat(20) })
+  })
+
+  it('메모 저장에 실패한 뒤 다시 시도하면 옛 글자가 아니라 입력칸의 지금 글자를 보낸다', async () => {
+    const { puts } = mockHeldServer()
+    await openItems()
+
+    const input = memoInput('방탈출')
+    fireEvent.change(input, { target: { value: 'abc' } })
+    fireEvent.blur(input)
+    await settle(() => puts[0].respond(500))
+    const alert = await within(row('방탈출')).findByRole('alert')
+
+    fireEvent.change(input, { target: { value: 'xyz' } })
+    fireEvent.click(within(alert).getByRole('button', { name: '다시 시도' }))
+    expect(puts).toHaveLength(2)
+    expect(puts[1].body).toEqual({ memo: 'xyz' })
+  })
+
+  it('실패한 뒤 입력칸을 서버 값과 같게 되돌렸다면 다시 시도는 아무것도 보내지 않고 안내만 지운다', async () => {
+    const { puts } = mockHeldServer()
+    await openItems()
+
+    const input = memoInput('방탈출')
+    fireEvent.change(input, { target: { value: 'abc' } })
+    fireEvent.blur(input)
+    await settle(() => puts[0].respond(500))
+    const alert = await within(row('방탈출')).findByRole('alert')
+
+    fireEvent.change(input, { target: { value: '' } })
+    fireEvent.click(within(alert).getByRole('button', { name: '다시 시도' }))
+    await act(async () => {})
+    expect(puts).toHaveLength(1)
+    expect(within(row('방탈출')).queryByRole('alert')).toBeNull()
+  })
+
+  it('다시 시도가 성공한 뒤에는 같은 글자를 한 번 더 보내지 않는다', async () => {
+    const { puts } = mockHeldServer()
+    await openItems()
+
+    const input = memoInput('방탈출')
+    fireEvent.change(input, { target: { value: 'abc' } })
+    fireEvent.blur(input)
+    await settle(() => puts[0].respond(500))
+    const alert = await within(row('방탈출')).findByRole('alert')
+
+    fireEvent.click(within(alert).getByRole('button', { name: '다시 시도' }))
+    await settle(() => puts[1].respond())
+    await waitFor(() => expect(within(row('방탈출')).queryByRole('alert')).toBeNull())
+
+    fireEvent.focus(input)
+    fireEvent.blur(input)
+    await act(async () => {})
+    expect(puts).toHaveLength(2)
+  })
+
+  it('응답이 오지 않으면 시간 제한 뒤 실패로 처리하고, 이후 수정은 다시 보낼 수 있다', async () => {
+    const { puts } = mockHeldServer()
+    await openItems()
+    vi.useFakeTimers()
+
+    pick('그림 그리기', '상')
+    await settle(() => vi.advanceTimersByTime(SLOW_SAVE_MS))
+    expect(spinners('그림 그리기')).toBe(1)
+
+    await settle(() => vi.advanceTimersByTime(REQUEST_TIMEOUT_MS))
+    expect(spinners('그림 그리기')).toBe(0)
+    expect(within(row('그림 그리기')).getByRole('alert')).toBeTruthy()
+    expect(
+      within(row('그림 그리기')).getByRole('button', { name: '아직 평가하지 않았어요, 평가하기' }),
+    ).toBeTruthy()
+
+    pick('그림 그리기', '중')
+    expect(puts).toHaveLength(2)
+    expect(puts[1].body).toEqual({ rating: 'MID' })
+  })
+
+  it('짧은 저장이 이어져 합계가 1초를 넘어도 저장 중 표시를 띄우지 않는다', async () => {
+    const { puts } = mockHeldServer()
+    await openItems()
+    vi.useFakeTimers()
+
+    pick('그림 그리기', '상')
+    pick('그림 그리기', '중')
+    await settle(() => vi.advanceTimersByTime(600))
+    await settle(() => puts[0].respond())
+    expect(puts).toHaveLength(2)
+    await settle(() => vi.advanceTimersByTime(600))
+    expect(spinners('그림 그리기')).toBe(0)
+    expect(screen.queryByRole('status')).toBeNull()
+
+    await settle(() => puts[1].respond())
   })
 })
