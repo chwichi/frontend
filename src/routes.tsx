@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router'
 import RootLayout, { type RouteHandle } from './layouts/RootLayout'
+import CategoryItemsPage from './pages/CategoryItemsPage'
 import ChecklistPage from './pages/ChecklistPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', Component: HomePage },
       { path: '/checklist', Component: ChecklistPage },
+      { path: '/checklist/:categoryId', Component: CategoryItemsPage },
       { path: '/report', Component: ReportPage },
       { path: '/report/history', Component: ReportHistoryPage },
       { path: '/me', Component: MyPage },

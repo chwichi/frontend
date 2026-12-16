@@ -1,0 +1,26 @@
+.guide-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.guide-card dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.guide-card dl > div {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.guide-card dt {
+  flex: none;
+  min-width: 24px;
+  font-weight: 700;
+}
+
+.guide-card dd {
+  margin: 0;
+}
