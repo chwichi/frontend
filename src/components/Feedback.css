@@ -1,0 +1,36 @@
+.skeleton-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skeleton-row {
+  height: 72px;
+  border-radius: var(--radius-card);
+  background: var(--color-soft);
+  opacity: 0.6;
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-row {
+    animation: none;
+  }
+}
+
+.load-error {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  color: var(--color-danger);
+}
+
+.empty-notice {
+  color: var(--color-text-sub);
+  text-align: center;
+}
