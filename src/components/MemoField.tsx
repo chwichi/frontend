@@ -3,6 +3,8 @@ import { clampMemo, MEMO_MAX_LENGTH } from '../lib/memo'
 
 interface Props {
   label: string
+  /** 숨김(입력한 글자는 유지) */
+  hidden?: boolean
   /** 서버에 저장된 메모 */
   saved: string | null
   /** 저장 요청. 저장되면 true */
@@ -14,7 +16,7 @@ interface Props {
  * 입력칸을 벗어날 때, 화면이 가려질 때, 화면을 떠날 때 저장함. 바뀐 게 없으면 요청하지 않음.
  * 글자 수 제한은 한글 조합이 끝난 뒤에 적용해서 쓰는 도중 글자가 잘리지 않게 함
  */
-function MemoField({ label, saved, onCommit }: Props) {
+function MemoField({ label, saved, hidden = false, onCommit }: Props) {
   const [text, setText] = useState(saved ?? '')
   const composing = useRef(false)
   // 마지막으로 저장했거나 저장을 요청한 값. 같은 값을 거듭 보내지 않기 위함
@@ -51,6 +53,11 @@ function MemoField({ label, saved, onCommit }: Props) {
   }, [flush])
 
   return (
+    <span className="memo-pill" hidden={hidden}>
+      <svg className="memo-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
+        <path d="M13.5 6.5l4 4" />
+      </svg>
     <input
       className="memo-input"
       type="text"
@@ -85,6 +92,7 @@ function MemoField({ label, saved, onCommit }: Props) {
         setText((current) => current.trim())
       }}
     />
+    </span>
   )
 }
 

@@ -3,38 +3,41 @@
   gap: var(--space-2);
 }
 
+/* 가현 시안(3안): 항목명 · 평가 · 메모가 한 줄. 평가를 누르면 메모 자리에 상·중·하 */
 .item-main {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
-/* 항목명이 길면 한 줄 말줄임, 누르면 전체 이름 (CHK-15) */
+/* 두 줄까지 보이고 넘으면 말줄임, 누르면 전체 이름 (CHK-15) */
 .item-name {
-  flex: 1;
   min-width: 0;
   min-height: var(--touch-min);
   padding: 0;
   border: 0;
   background: none;
+  font: inherit;
   font-weight: 600;
   text-align: left;
-  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
 }
 
 .item-name.expanded {
-  white-space: normal;
+  display: block;
   overflow: visible;
 }
 
 .rating-badge,
-.rating-none,
 .rating-choice {
-  flex: none;
   display: inline-grid;
   place-items: center;
   min-width: var(--touch-min);
@@ -62,21 +65,22 @@
   color: var(--color-text);
 }
 
-/* 미평가는 빈칸처럼 보이되 평가를 누를 자리임을 › 로 표시 */
+/* 미평가는 연한 칸에 › 로 표시 */
 .rating-none {
-  background: none;
+  background: var(--color-bg);
   color: var(--color-text-sub);
   font-size: var(--text-card-title);
 }
 
-/* 상·중·하 선택지. 아직 고르지 않은 것은 연하게, 지금 값은 색을 채워 보여줌 */
+/* 상·중·하 선택지. 메모 자리를 채우며, 지금 값은 색을 채워 보여줌 */
 .rating-picker {
-  flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
 .rating-choice {
+  min-width: 0;
   background: var(--color-bg);
   color: var(--color-text);
   box-shadow: inset 0 0 0 1px var(--color-border);
@@ -86,18 +90,45 @@
   box-shadow: none;
 }
 
+/* 메모 알약: 연필 아이콘 + 입력칸 */
+.memo-pill {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.memo-pill[hidden] {
+  display: none;
+}
+
+.memo-icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--color-text-sub);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 /* iOS는 16px 미만 입력칸에 초점을 주면 화면을 확대하므로 16px로 둠 */
 .memo-input {
   box-sizing: border-box;
   width: 100%;
   min-height: var(--touch-min);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--space-3);
+  padding: 0 var(--space-3) 0 36px;
+  border: 0;
+  border-radius: var(--radius-round);
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
   font-size: 1rem;
+  text-align: center;
 }
 
 .memo-input::placeholder {

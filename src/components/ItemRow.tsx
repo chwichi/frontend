@@ -43,7 +43,27 @@ function ItemRow({
           {item.name}
         </button>
 
-        {pickerOpen ? (
+        {item.rating ? (
+          <button
+            type="button"
+            className={`rating-badge rating-${item.rating}`}
+            aria-label={`평가 ${RATING_LABEL[item.rating]}, 바꾸기`}
+            onClick={onOpenPicker}
+          >
+            {RATING_LABEL[item.rating]}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="rating-badge rating-none"
+            aria-label="아직 평가하지 않았어요, 평가하기"
+            onClick={onOpenPicker}
+          >
+            ›
+          </button>
+        )}
+
+        {pickerOpen && (
           <div className="rating-picker" role="group" aria-label={`${item.name} 평가 선택`} data-rating-picker>
             {CHOICES.map((choice) => {
               const selected = item.rating === choice
@@ -60,28 +80,16 @@ function ItemRow({
               )
             })}
           </div>
-        ) : item.rating ? (
-          <button
-            type="button"
-            className={`rating-badge rating-${item.rating}`}
-            aria-label={`평가 ${RATING_LABEL[item.rating]}, 바꾸기`}
-            onClick={onOpenPicker}
-          >
-            {RATING_LABEL[item.rating]}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="rating-none"
-            aria-label="아직 평가하지 않았어요, 평가하기"
-            onClick={onOpenPicker}
-          >
-            ›
-          </button>
         )}
-      </div>
 
-      <MemoField label={`${item.name} 메모`} saved={item.memo} onCommit={onCommitMemo} />
+        {/* 선택지가 열리면 그 자리를 내주고 숨김. 입력 중이던 글자는 지우지 않고 그대로 둠 */}
+        <MemoField
+          label={`${item.name} 메모`}
+          saved={item.memo}
+          hidden={pickerOpen}
+          onCommit={onCommitMemo}
+        />
+      </div>
 
       {failure && (
         <p className="save-error" role="alert">

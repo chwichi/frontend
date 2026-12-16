@@ -189,6 +189,20 @@ describe('평가 선택', () => {
     expect(groups[0].getAttribute('aria-label')).toBe('방탈출 평가 선택')
   })
 
+  it('평가를 누르면 메모 칸은 숨겨지고 그 자리에 선택지가 뜨며, 닫으면 쓰던 글자와 함께 돌아온다', async () => {
+    mockServer()
+    await openItems()
+
+    fireEvent.change(memoInput('방탈출'), { target: { value: '쓰던 글자' } })
+    fireEvent.click(within(row('방탈출')).getByRole('button', { name: /평가하기/ }))
+    expect(within(row('방탈출')).queryByRole('textbox')).toBeNull()
+    expect(within(row('방탈출')).getByRole('group')).toBeTruthy()
+
+    fireEvent.pointerDown(document.body)
+    expect(within(row('방탈출')).queryByRole('group')).toBeNull()
+    expect(memoInput('방탈출').value).toBe('쓰던 글자')
+  })
+
   it('저장에 성공해도 성공 안내는 따로 보여주지 않는다', async () => {
     const calls = mockServer()
     await openItems()
