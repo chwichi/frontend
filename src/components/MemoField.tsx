@@ -5,6 +5,8 @@ interface Props {
   label: string
   /** 숨김(입력한 글자는 유지) */
   hidden?: boolean
+  /** 저장이 오래 걸리는 중: 칸 오른쪽 끝에 로딩 표시 */
+  saving?: boolean
   /** 서버에 저장된 메모 */
   saved: string | null
   /** 저장 요청. 저장되면 true */
@@ -16,7 +18,7 @@ interface Props {
  * 입력칸을 벗어날 때, 화면이 가려질 때, 화면을 떠날 때 저장함. 바뀐 게 없으면 요청하지 않음.
  * 글자 수 제한은 한글 조합이 끝난 뒤에 적용해서 쓰는 도중 글자가 잘리지 않게 함
  */
-function MemoField({ label, saved, hidden = false, onCommit }: Props) {
+function MemoField({ label, saved, hidden = false, saving = false, onCommit }: Props) {
   const [text, setText] = useState(saved ?? '')
   const composing = useRef(false)
   // 마지막으로 저장했거나 저장을 요청한 값. 같은 값을 거듭 보내지 않기 위함
@@ -91,6 +93,7 @@ function MemoField({ label, saved, hidden = false, onCommit }: Props) {
         setText((current) => current.trim())
       }}
     />
+      {saving && <span className="spinner memo-spinner" aria-hidden="true" />}
     </span>
   )
 }

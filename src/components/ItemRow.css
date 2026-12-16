@@ -144,16 +144,7 @@
   font-size: var(--text-sub);
 }
 
-.save-status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-text-sub);
-  font-size: var(--text-sub);
-}
-
-/* 저장이 1초 넘게 걸릴 때만 보이는 작은 로딩 표시 */
+/* 저장이 1초 넘게 걸릴 때만 해당 칸 안에 보이는 작은 로딩 표시 */
 .spinner {
   width: 14px;
   height: 14px;
@@ -185,4 +176,11 @@
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.memo-spinner {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  margin-top: -7px;
 }

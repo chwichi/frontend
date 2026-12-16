@@ -48,12 +48,12 @@ function waitUntilIdle<T>(slot: Slot<T>) {
 /**
  * 항목 평가·메모의 저장 흐름. 저장 버튼 없이 바꾸는 즉시(평가) 또는 입력칸을 벗어날 때(메모) 요청함.
  * 평가는 먼저 화면에 반영하고 실패하면 서버에 확정된 값으로 되돌림. 메모는 입력한 글자를 그대로 둠.
- * 성공 표시는 없고, 1초 넘게 걸리면 slow로 "저장 중"을, 실패는 failures로 알림
+ * 성공 표시는 없고, 1초 넘게 걸리면 slow로 저장 중 표시를, 실패는 failures로 알림
  */
 export function useItemEdits(items: ItemWithRating[]) {
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [failures, setFailures] = useState<Record<string, SaveFailure>>({})
-  const [slow, setSlow] = useState<Record<string, true>>({})
+  const [slow, setSlow] = useState<Record<string, { rating?: true; memo?: true }>>({})
 
   const merged = useMemo<EditableItem[]>(
     () =>
@@ -108,12 +108,15 @@ export function useItemEdits(items: ItemWithRating[]) {
     setFailures((prev) => ({ ...prev, [itemId]: failure }))
   }, [])
 
-  const setSlowFlag = useCallback((itemId: string, on: boolean) => {
+  const setSlowFlag = useCallback((itemId: string, kind: 'rating' | 'memo', on: boolean) => {
     setSlow((prev) => {
-      if (on === Boolean(prev[itemId])) return prev
-      if (on) return { ...prev, [itemId]: true }
-      const next = { ...prev }
-      delete next[itemId]
+      const current = prev[itemId] ?? {}
+      if (on === Boolean(current[kind])) return prev
+      const nextItem = { ...current }
+      if (on) nextItem[kind] = true
+      else delete nextItem[kind]
+      const next = { ...prev, [itemId]: nextItem }
+      if (Object.keys(nextItem).length === 0) delete next[itemId]
       return next
     })
   }, [])
@@ -127,6 +130,7 @@ export function useItemEdits(items: ItemWithRating[]) {
     async <T,>(
       slot: Slot<T>,
       itemId: string,
+      kind: 'rating' | 'memo',
       value: T,
       keepalive: boolean,
       send: (value: T, keepalive: boolean) => Promise<T>,
@@ -136,7 +140,7 @@ export function useItemEdits(items: ItemWithRating[]) {
       if (slot.inflight) return waitUntilIdle(slot)
 
       slot.inflight = true
-      slot.slowTimer = window.setTimeout(() => setSlowFlag(itemId, true), SLOW_SAVE_MS)
+      slot.slowTimer = window.setTimeout(() => setSlowFlag(itemId, kind, true), SLOW_SAVE_MS)
       let failed: { value: T } | null = null
       while (slot.pending) {
         const { value: next, keepalive: keep } = slot.pending
@@ -151,7 +155,7 @@ export function useItemEdits(items: ItemWithRating[]) {
       slot.inflight = false
       if (slot.slowTimer !== null) window.clearTimeout(slot.slowTimer)
       slot.slowTimer = null
-      setSlowFlag(itemId, false)
+      setSlowFlag(itemId, kind, false)
       if (failed) onFailed(failed.value, slot.confirmed)
       slot.waiters.splice(0).forEach((resolve) => resolve(failed === null))
       return failed === null
@@ -174,6 +178,7 @@ export function useItemEdits(items: ItemWithRating[]) {
       await enqueue(
         slot,
         itemId,
+        'rating',
         next,
         false,
         async (value) => (await saveRating(itemId, value)).rating,
@@ -199,6 +204,7 @@ export function useItemEdits(items: ItemWithRating[]) {
       return enqueue(
         slot,
         itemId,
+        'memo',
         text,
         keepalive,
         async (value, keep) => {

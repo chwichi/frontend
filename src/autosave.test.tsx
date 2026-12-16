@@ -228,20 +228,48 @@ describe('자동 저장: 실패', () => {
 })
 
 describe('자동 저장: 저장 중 표시', () => {
-  it('1초가 넘게 걸릴 때만 "저장 중"을 보여주고 끝나면 사라진다', async () => {
+  // 화면에는 스피너만 보이고 글자는 없음. 스크린리더용 숨은 문구(role=status)로 상태를 확인함
+  const spinners = (name: string) => row(name).querySelectorAll('.spinner').length
+
+  it('평가 저장이 1초가 넘게 걸릴 때만 평가 칸 안에 스피너를 보여주고 끝나면 값으로 돌아온다', async () => {
     const { puts } = mockHeldServer()
     await openItems()
     vi.useFakeTimers()
 
     pick('그림 그리기', '상')
     await settle(() => vi.advanceTimersByTime(SLOW_SAVE_MS - 1))
+    expect(spinners('그림 그리기')).toBe(0)
     expect(screen.queryByRole('status')).toBeNull()
 
     await settle(() => vi.advanceTimersByTime(1))
-    expect(within(row('그림 그리기')).getByRole('status').textContent).toContain('저장 중')
+    expect(spinners('그림 그리기')).toBe(1)
+    expect(within(row('그림 그리기')).getByRole('button', { name: '평가 상, 바꾸기' }).querySelector('.spinner')).toBeTruthy()
+    expect(within(row('그림 그리기')).getByRole('status').textContent).toBe('저장 중')
+    // 화면에 보이는 "저장 중…" 글자는 없음
+    expect(within(row('그림 그리기')).queryByText('저장 중…')).toBeNull()
 
     await settle(() => puts[0].respond())
+    expect(spinners('그림 그리기')).toBe(0)
     expect(screen.queryByRole('status')).toBeNull()
+    expect(within(row('그림 그리기')).getByRole('button', { name: '평가 상, 바꾸기' }).textContent).toBe('상')
+  })
+
+  it('메모 저장이 오래 걸리면 메모 칸 안에 스피너를 보여주고 평가 칸은 그대로다', async () => {
+    const { puts } = mockHeldServer()
+    await openItems()
+    vi.useFakeTimers()
+
+    const input = memoInput('방탈출')
+    fireEvent.change(input, { target: { value: '메모' } })
+    fireEvent.blur(input)
+    await settle(() => vi.advanceTimersByTime(SLOW_SAVE_MS))
+
+    expect(input.closest('.memo-pill')?.querySelector('.spinner')).toBeTruthy()
+    expect(within(row('방탈출')).getByRole('button', { name: /평가하기/ }).querySelector('.spinner')).toBeNull()
+    expect(input.value).toBe('메모')
+
+    await settle(() => puts[0].respond())
+    expect(spinners('방탈출')).toBe(0)
   })
 
   it('1초 안에 끝나면 아무것도 보여주지 않는다', async () => {
@@ -253,19 +281,21 @@ describe('자동 저장: 저장 중 표시', () => {
     await settle(() => vi.advanceTimersByTime(500))
     await settle(() => puts[0].respond())
     await settle(() => vi.advanceTimersByTime(SLOW_SAVE_MS * 2))
+    expect(spinners('그림 그리기')).toBe(0)
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('저장 중 표시는 실패하면 실패 안내로 바뀐다', async () => {
+  it('저장 중 표시는 실패하면 사라지고 실패 안내로 바뀐다', async () => {
     const { puts } = mockHeldServer()
     await openItems()
     vi.useFakeTimers()
 
     pick('그림 그리기', '상')
     await settle(() => vi.advanceTimersByTime(SLOW_SAVE_MS))
-    expect(screen.getByRole('status')).toBeTruthy()
+    expect(spinners('그림 그리기')).toBe(1)
 
     await settle(() => puts[0].respond(500))
+    expect(spinners('그림 그리기')).toBe(0)
     expect(screen.queryByRole('status')).toBeNull()
     expect(within(row('그림 그리기')).getByRole('alert')).toBeTruthy()
   })

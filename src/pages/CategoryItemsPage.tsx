@@ -150,7 +150,8 @@ function LoadedItems({ category, items: loadedItems }: { category: CategorySumma
               expanded={expandedId === item.itemId}
               pickerOpen={pickerId === item.itemId}
               failure={failures[item.itemId]}
-              saving={Boolean(slow[item.itemId])}
+              savingRating={Boolean(slow[item.itemId]?.rating)}
+              savingMemo={Boolean(slow[item.itemId]?.memo)}
               onToggleExpand={() => setExpandedId(expandedId === item.itemId ? null : item.itemId)}
               onOpenPicker={() => setPickerId(item.itemId)}
               onPick={(rating) => pick(item.itemId, rating)}
