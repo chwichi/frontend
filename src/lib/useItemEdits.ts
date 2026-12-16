@@ -14,20 +14,46 @@ export type SaveFailure =
   | { kind: 'rating'; value: RatingValue | null }
   | { kind: 'memo'; value: string }
 
+/** 저장이 이 시간(ms)보다 오래 걸리면 "저장 중" 표시를 보여줌 */
+export const SLOW_SAVE_MS = 1000
+
 interface Edit {
   rating?: RatingValue | null
   memo?: string | null
 }
 
 /**
+ * 항목 하나의 한 종류(평가 또는 메모) 저장 줄.
+ * 요청은 한 번에 하나만 보내고, 그동안 들어온 값은 가장 최근 것만 대기시킴 → 서버에 도착하는 순서가
+ * 항상 사용자가 바꾼 순서와 같아서 오래된 값이 최신 값을 덮지 않음
+ */
+interface Slot<T> {
+  inflight: boolean
+  pending: { value: T; keepalive: boolean } | null
+  /** 서버가 마지막으로 받아 준 값. 저장에 실패하면 화면을 이 값으로 되돌림 */
+  confirmed: T
+  slowTimer: number | null
+  /** 대기값에 밀려 직접 요청되지 못한 호출들. 줄이 비면 최종 결과를 알려 줌 */
+  waiters: ((saved: boolean) => void)[]
+}
+
+function newSlot<T>(confirmed: T): Slot<T> {
+  return { inflight: false, pending: null, confirmed, slowTimer: null, waiters: [] }
+}
+
+function waitUntilIdle<T>(slot: Slot<T>) {
+  return new Promise<boolean>((resolve) => slot.waiters.push(resolve))
+}
+
+/**
  * 항목 평가·메모의 저장 흐름. 저장 버튼 없이 바꾸는 즉시(평가) 또는 입력칸을 벗어날 때(메모) 요청함.
- * 평가는 먼저 화면에 반영하고 실패하면 원래 값으로 되돌림. 메모는 입력한 글자를 그대로 둠.
- * 성공 표시는 없고 실패만 failures로 알림.
- * 연속 수정 때 응답 순서 꼬임 방지와 저장 중 표시는 W03-5-1에서 이 훅 안쪽에 보강함
+ * 평가는 먼저 화면에 반영하고 실패하면 서버에 확정된 값으로 되돌림. 메모는 입력한 글자를 그대로 둠.
+ * 성공 표시는 없고, 1초 넘게 걸리면 slow로 "저장 중"을, 실패는 failures로 알림
  */
 export function useItemEdits(items: ItemWithRating[]) {
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [failures, setFailures] = useState<Record<string, SaveFailure>>({})
+  const [slow, setSlow] = useState<Record<string, true>>({})
 
   const merged = useMemo<EditableItem[]>(
     () =>
@@ -45,9 +71,25 @@ export function useItemEdits(items: ItemWithRating[]) {
 
   // 이벤트 처리 중 "지금 값"을 읽기 위한 복사본
   const mergedRef = useRef(merged)
+  const itemsRef = useRef(items)
   useEffect(() => {
     mergedRef.current = merged
+    itemsRef.current = items
   })
+
+  const ratingSlots = useRef(new Map<string, Slot<RatingValue | null>>())
+  const memoSlots = useRef(new Map<string, Slot<string>>())
+
+  // 화면을 떠날 때 남은 "저장 중" 타이머 정리
+  useEffect(() => {
+    const ratings = ratingSlots.current
+    const memos = memoSlots.current
+    return () => {
+      for (const slot of [...ratings.values(), ...memos.values()]) {
+        if (slot.slowTimer !== null) window.clearTimeout(slot.slowTimer)
+      }
+    }
+  }, [])
 
   const patch = useCallback((itemId: string, change: Edit) => {
     setEdits((prev) => ({ ...prev, [itemId]: { ...prev[itemId], ...change } }))
@@ -66,36 +108,109 @@ export function useItemEdits(items: ItemWithRating[]) {
     setFailures((prev) => ({ ...prev, [itemId]: failure }))
   }, [])
 
+  const setSlowFlag = useCallback((itemId: string, on: boolean) => {
+    setSlow((prev) => {
+      if (on === Boolean(prev[itemId])) return prev
+      if (on) return { ...prev, [itemId]: true }
+      const next = { ...prev }
+      delete next[itemId]
+      return next
+    })
+  }, [])
+
+  /**
+   * 줄에 값을 넣고, 진행 중인 요청이 없으면 대기값이 없어질 때까지 차례로 보냄.
+   * 앞 요청이 실패해도 더 새 값이 대기 중이면 그 값을 이어서 보내고, 마지막 요청이 실패했을 때만 실패로 처리함.
+   * 모든 요청이 끝나면 저장된 상태(true)인지 알려 줌
+   */
+  const enqueue = useCallback(
+    async <T,>(
+      slot: Slot<T>,
+      itemId: string,
+      value: T,
+      keepalive: boolean,
+      send: (value: T, keepalive: boolean) => Promise<T>,
+      onFailed: (failedValue: T, confirmed: T) => void,
+    ): Promise<boolean> => {
+      slot.pending = { value, keepalive: keepalive || (slot.pending?.keepalive ?? false) }
+      if (slot.inflight) return waitUntilIdle(slot)
+
+      slot.inflight = true
+      slot.slowTimer = window.setTimeout(() => setSlowFlag(itemId, true), SLOW_SAVE_MS)
+      let failed: { value: T } | null = null
+      while (slot.pending) {
+        const { value: next, keepalive: keep } = slot.pending
+        slot.pending = null
+        try {
+          slot.confirmed = await send(next, keep)
+          failed = null
+        } catch {
+          failed = { value: next }
+        }
+      }
+      slot.inflight = false
+      if (slot.slowTimer !== null) window.clearTimeout(slot.slowTimer)
+      slot.slowTimer = null
+      setSlowFlag(itemId, false)
+      if (failed) onFailed(failed.value, slot.confirmed)
+      slot.waiters.splice(0).forEach((resolve) => resolve(failed === null))
+      return failed === null
+    },
+    [setSlowFlag],
+  )
+
   const changeRating = useCallback(
     async (itemId: string, next: RatingValue | null) => {
-      const previous = mergedRef.current.find((item) => item.itemId === itemId)?.rating ?? null
-      if (previous === next) return
+      const current = mergedRef.current.find((item) => item.itemId === itemId)?.rating ?? null
+      if (current === next) return
+      let slot = ratingSlots.current.get(itemId)
+      if (!slot) {
+        const original = itemsRef.current.find((item) => item.itemId === itemId)?.rating ?? null
+        slot = newSlot(original)
+        ratingSlots.current.set(itemId, slot)
+      }
       patch(itemId, { rating: next })
       clearFailure(itemId, 'rating')
-      try {
-        await saveRating(itemId, next)
-      } catch {
-        patch(itemId, { rating: previous })
-        setFailure(itemId, { kind: 'rating', value: next })
-      }
+      await enqueue(
+        slot,
+        itemId,
+        next,
+        false,
+        async (value) => (await saveRating(itemId, value)).rating,
+        (failedValue, confirmed) => {
+          patch(itemId, { rating: confirmed })
+          setFailure(itemId, { kind: 'rating', value: failedValue })
+        },
+      )
     },
-    [patch, clearFailure, setFailure],
+    [patch, clearFailure, setFailure, enqueue],
   )
 
   /** 메모 저장. 비어 있으면 지움. 저장되면 true */
   const changeMemo = useCallback(
-    async (itemId: string, text: string, keepalive = false) => {
-      clearFailure(itemId, 'memo')
-      try {
-        const saved = await saveMemo(itemId, text === '' ? null : text, { keepalive })
-        patch(itemId, { memo: saved.memo ?? null })
-        return true
-      } catch {
-        setFailure(itemId, { kind: 'memo', value: text })
-        return false
+    (itemId: string, text: string, keepalive = false) => {
+      let slot = memoSlots.current.get(itemId)
+      if (!slot) {
+        const original = itemsRef.current.find((item) => item.itemId === itemId)?.memo ?? ''
+        slot = newSlot(original)
+        memoSlots.current.set(itemId, slot)
       }
+      clearFailure(itemId, 'memo')
+      return enqueue(
+        slot,
+        itemId,
+        text,
+        keepalive,
+        async (value, keep) => {
+          const saved = await saveMemo(itemId, value === '' ? null : value, { keepalive: keep })
+          const memo = saved.memo ?? ''
+          patch(itemId, { memo: memo === '' ? null : memo })
+          return memo
+        },
+        (failedValue) => setFailure(itemId, { kind: 'memo', value: failedValue }),
+      )
     },
-    [patch, clearFailure, setFailure],
+    [patch, clearFailure, setFailure, enqueue],
   )
 
   const retry = useCallback(
@@ -108,5 +223,5 @@ export function useItemEdits(items: ItemWithRating[]) {
     [failures, changeRating, changeMemo],
   )
 
-  return { items: merged, failures, changeRating, changeMemo, retry }
+  return { items: merged, failures, slow, changeRating, changeMemo, retry }
 }

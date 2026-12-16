@@ -11,6 +11,8 @@ interface Props {
   expanded: boolean
   pickerOpen: boolean
   failure?: SaveFailure
+  /** 저장이 오래 걸리는 중 */
+  saving?: boolean
   onToggleExpand: () => void
   onOpenPicker: () => void
   /** 상·중·하를 고르면 그 값, 이미 고른 값을 다시 누르면 null(해제) */
@@ -25,6 +27,7 @@ function ItemRow({
   expanded,
   pickerOpen,
   failure,
+  saving = false,
   onToggleExpand,
   onOpenPicker,
   onPick,
@@ -90,6 +93,13 @@ function ItemRow({
           onCommit={onCommitMemo}
         />
       </div>
+
+      {saving && !failure && (
+        <p className="save-status" role="status">
+          <span className="spinner" aria-hidden="true" />
+          저장 중…
+        </p>
+      )}
 
       {failure && (
         <p className="save-error" role="alert">

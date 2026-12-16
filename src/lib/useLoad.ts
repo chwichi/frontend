@@ -33,5 +33,14 @@ export function useLoad<T>(load: () => Promise<T>) {
     setAttempt((count) => count + 1)
   }, [])
 
+  // 뒤로가기·앱 복귀로 이전 화면이 캐시에서 되살아나면(bfcache) 서버 값으로 다시 불러옴
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) retry()
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [retry])
+
   return { state, retry }
 }

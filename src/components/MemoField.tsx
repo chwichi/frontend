@@ -21,19 +21,18 @@ function MemoField({ label, saved, hidden = false, onCommit }: Props) {
   const composing = useRef(false)
   // 마지막으로 저장했거나 저장을 요청한 값. 같은 값을 거듭 보내지 않기 위함
   const sent = useRef(saved ?? '')
-  const latest = useRef({ text, onCommit })
+  const latest = useRef({ text, saved, onCommit })
   useEffect(() => {
-    latest.current = { text, onCommit }
+    latest.current = { text, saved, onCommit }
   })
 
   const flush = useCallback((keepalive: boolean) => {
     const value = latest.current.text.trim()
     if (value === sent.current) return
-    const previous = sent.current
     sent.current = value
     void latest.current.onCommit(value, keepalive).then((ok) => {
-      // 실패하면 다음에 입력칸을 벗어날 때 다시 시도하도록 되돌림
-      if (!ok) sent.current = previous
+      // 실패하면 서버에 저장된 값으로 돌려놓아, 다음에 입력칸을 벗어날 때 다시 시도하게 함
+      if (!ok) sent.current = latest.current.saved ?? ''
     })
   }, [])
 
