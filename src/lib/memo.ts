@@ -14,3 +14,8 @@ export function clampMemo(text: string): string {
   const chars = Array.from(text)
   return chars.length > MEMO_MAX_LENGTH ? chars.slice(0, MEMO_MAX_LENGTH).join('') : text
 }
+
+/** 서버로 보내는 형태: 앞뒤 공백을 지우고 20자로 맞춤 */
+export function normalizeMemo(text: string): string {
+  return clampMemo(text.trim()).trim()
+}

@@ -26,20 +26,30 @@ export class ApiError extends Error {
   }
 }
 
+/** 응답이 이 시간(ms) 안에 오지 않으면 실패로 처리함. 연결이 멈춰도 저장 줄이 영영 막히지 않게 함 */
+export const REQUEST_TIMEOUT_MS = 15000
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new ApiError(
-      response.status,
-      body?.code ?? 'UNKNOWN',
-      body?.message ?? '요청을 처리하지 못했어요.',
-    )
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  try {
+    const response = await fetch(path, {
+      ...init,
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', ...init?.headers },
+    })
+    if (!response.ok) {
+      const body = await response.json().catch(() => null)
+      throw new ApiError(
+        response.status,
+        body?.code ?? 'UNKNOWN',
+        body?.message ?? '요청을 처리하지 못했어요.',
+      )
+    }
+    return (await response.json()) as T
+  } finally {
+    clearTimeout(timer)
   }
-  return response.json() as Promise<T>
 }
 
 export const getCategories = () => request<CategorySummary[]>('/api/categories')
