@@ -5,7 +5,7 @@ const TABS: { to: string; label: string; icon: ReactNode }[] = [
   { to: '/', label: '홈', icon: <path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" /> },
   {
     to: '/checklist',
-    label: '체크리스트',
+    label: '취향',
     icon: <path d="m4 7 2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7" />,
   },
   { to: '/report', label: '레포트', icon: <path d="M6 20v-6M12 20V4M18 20V10" /> },

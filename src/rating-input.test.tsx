@@ -448,3 +448,50 @@ describe('인라인 메모', () => {
     expect(memoInput('소설 읽기').value).toBe('다시 읽고 싶다')
   })
 })
+
+describe('평가 선택과 키보드 포커스', () => {
+  const badge = (name: string, label: RegExp | string) =>
+    within(row(name)).getByRole('button', { name: label })
+
+  it('선택지를 열면 이미 고른 값(없으면 첫 값)으로 포커스가 간다', async () => {
+    mockServer()
+    await openItems()
+
+    fireEvent.click(badge('그림 그리기', /평가하기/))
+    expect(document.activeElement).toBe(within(row('그림 그리기')).getByRole('button', { name: '상' }))
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.click(badge('소설 읽기', '평가 상, 바꾸기'))
+    expect(document.activeElement).toBe(
+      within(row('소설 읽기')).getByRole('button', { name: '상', pressed: true }),
+    )
+  })
+
+  it('값을 고르면 포커스가 그 항목의 평가 칸으로 돌아온다', async () => {
+    mockServer()
+    await openItems()
+
+    fireEvent.click(badge('그림 그리기', /평가하기/))
+    fireEvent.click(within(row('그림 그리기')).getByRole('button', { name: '중' }))
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(badge('그림 그리기', '평가 중, 바꾸기')),
+    )
+  })
+
+  it('Esc로 닫아도 포커스가 평가 칸으로 돌아오고, 바깥을 눌러 닫을 때는 포커스를 빼앗지 않는다', async () => {
+    mockServer()
+    await openItems()
+
+    fireEvent.click(badge('그림 그리기', /평가하기/))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.activeElement).toBe(badge('그림 그리기', /평가하기/))
+
+    fireEvent.click(badge('방탈출', /평가하기/))
+    const outside = memoInput('소설 읽기')
+    outside.focus()
+    fireEvent.pointerDown(outside)
+    expect(screen.queryByRole('group', { name: /평가 선택/ })).toBeNull()
+    expect(document.activeElement).toBe(outside)
+  })
+})
