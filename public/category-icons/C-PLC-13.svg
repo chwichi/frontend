@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#484056" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="32" r="31" fill="#dcebe2" stroke="none"/>
+<!-- 모임과 행사: 풍선 -->
+<path d="M26 35l5 18M41 39l-6 14"/>
+<ellipse cx="26" cy="24" rx="10" ry="12" fill="#ee9db8"/>
+<ellipse cx="41" cy="28" rx="10" ry="12" fill="#f5cf6a"/>
+<path d="M22 20a6 7 0 0 1 4-5" stroke="#ffffff" stroke-width="2.5"/>
+</svg>

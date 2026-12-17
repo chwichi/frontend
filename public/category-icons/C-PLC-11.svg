@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#484056" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="32" r="31" fill="#dcebe2" stroke="none"/>
+<!-- 휴양과 숙박: 침대와 달 -->
+<path d="M46 10a8 8 0 1 0 7 12 7 7 0 0 1-7-12z" fill="#f5cf6a" stroke-width="2"/>
+<path d="M11 24v31M53 44v11"/>
+<rect x="11" y="36" width="42" height="9" rx="3" fill="#8cbae4"/>
+<rect x="15" y="29" width="14" height="7" rx="3" fill="#ffffff"/>
+<rect x="31" y="36" width="22" height="9" rx="3" fill="#ee9db8"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#484056" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="32" r="31" fill="#f8e8d8" stroke="none"/>
+<!-- 한식 반찬: 작은 접시 세 개 -->
+<circle cx="21" cy="23" r="10" fill="#ffffff"/><circle cx="21" cy="23" r="5" fill="#e66d66" stroke="none"/>
+<circle cx="43" cy="23" r="10" fill="#ffffff"/><circle cx="43" cy="23" r="5" fill="#93c9a5" stroke="none"/>
+<circle cx="32" cy="43" r="10" fill="#ffffff"/><circle cx="32" cy="43" r="5" fill="#f5cf6a" stroke="none"/>
+</svg>

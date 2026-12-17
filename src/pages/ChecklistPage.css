@@ -20,8 +20,15 @@
   text-decoration: none;
 }
 
+.category-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
 .category-text {
   display: grid;
+  flex: 1;
   gap: var(--space-1);
   min-width: 0;
 }

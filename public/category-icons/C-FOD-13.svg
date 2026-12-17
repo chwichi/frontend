@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#484056" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="32" r="31" fill="#f8e8d8" stroke="none"/>
+<!-- 빵과 과자: 식빵 -->
+<path d="M10 30c0-11 9-15 22-15s22 4 22 15c0 3-2 5-5 5v17H15V35c-3 0-5-2-5-5z" fill="#f1c27f"/>
+<path d="M23 25l3 9M32 23l3 9M41 25l3 9" stroke-width="2.2"/>
+</svg>

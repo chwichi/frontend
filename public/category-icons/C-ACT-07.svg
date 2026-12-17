@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#484056" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="32" r="31" fill="#e8e0f2" stroke="none"/>
+<!-- 스포츠와 놀이: 공 -->
+<circle cx="32" cy="32" r="18" fill="#ffffff"/>
+<path d="M32 23l8 6-3 9h-10l-3-9z" fill="#484056"/>
+<path d="M32 23v-5M40 29l8-3M37 38l5 7M27 38l-5 7M24 29l-8-3" stroke-width="2"/>
+</svg>

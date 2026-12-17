@@ -6,8 +6,8 @@ import { percent, summarize } from './lib/progress'
 import { routes } from './routes'
 
 const CATEGORIES: CategorySummary[] = [
-  { id: 1, name: '창작·감상 활동', totalCount: 3, ratedCount: 1 },
-  { id: 2, name: '음식', totalCount: 2, ratedCount: 0 },
+  { id: 1, code: 'C-ACT-01', name: '창작·감상 활동', totalCount: 3, ratedCount: 1 },
+  { id: 2, code: 'C-FOD-01', name: '음식', totalCount: 2, ratedCount: 0 },
 ]
 
 const ITEMS: Record<number, ItemWithRating[]> = {
@@ -101,6 +101,21 @@ describe('카테고리 목록 (SCR-06)', () => {
     expect(within(second).getByText('0%')).toBeTruthy()
   })
 
+  it('카테고리 그림은 코드로 찾고, 읽어 줄 글자 없이 장식으로만 둔다', async () => {
+    mockServer()
+    openAt('/checklist')
+
+    const first = await screen.findByRole('link', { name: /창작·감상 활동/ })
+    const icon = first.querySelector('img')
+    expect(icon?.getAttribute('src')).toBe('/category-icons/C-ACT-01.svg')
+    expect(icon?.getAttribute('alt')).toBe('')
+
+    // 그림 파일이 없어도 이름·진행률은 그대로 보임
+    fireEvent.error(icon as HTMLImageElement)
+    expect(first.querySelector('img')).toBeNull()
+    expect(within(first).getByText('33%')).toBeTruthy()
+  })
+
   it('평가 안내 카드를 항상 보여준다', async () => {
     mockServer()
     openAt('/checklist')
@@ -110,7 +125,7 @@ describe('카테고리 목록 (SCR-06)', () => {
 
   it('평가가 0개여도 별도 빈 화면 없이 0%로 보여준다', async () => {
     mockServer({
-      categories: () => json([{ id: 1, name: '음식', totalCount: 2, ratedCount: 0 }]),
+      categories: () => json([{ id: 1, code: 'C-FOD-01', name: '음식', totalCount: 2, ratedCount: 0 }]),
     })
     openAt('/checklist')
     expect(await screen.findByText('지금까지 0개를 평가했어요 · 전체 0%')).toBeTruthy()
