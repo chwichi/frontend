@@ -2,6 +2,8 @@
 :root {
   /* 색: 가현 시안(W02-1-2 3안)에서 뽑은 임시 값 */
   --color-bg: #f3ebf2;
+  /* PC에서 휴대폰 크기 화면 바깥에 보이는 배경 */
+  --color-bg-outside: #cfc5d4;
   --color-surface: #ffffff;
   --color-soft: #dcd3e0;
   --color-border: #e0d8e2;
@@ -35,6 +37,6 @@
   --radius-card: 16px;
   --radius-round: 999px;
   --touch-min: 44px;
-  --page-max-width: 480px;
+  --page-max-width: 430px; /* 아이폰 Pro Max 폭. PC에서도 이 폭으로 보여줌 */
   --tab-bar-height: 64px;
 }
