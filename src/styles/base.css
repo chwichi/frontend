@@ -18,6 +18,13 @@ body {
   line-height: 1.5;
 }
 
+/* 넓은 화면(PC): 휴대폰 크기 화면 바깥은 더 짙은 색 */
+@media (min-width: 600px) {
+  body {
+    background: var(--color-bg-outside);
+  }
+}
+
 h1,
 h2,
 p {

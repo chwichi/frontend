@@ -1,4 +1,4 @@
-/* 모바일 우선. PC에서는 같은 화면을 가운데에 최대 480px로 보여줌 */
+/* 모바일 우선. PC(넓은 화면)에서는 휴대폰 크기(최대 430px)의 화면을 가운데에 보여줌 */
 .page-area {
   max-width: var(--page-max-width);
   min-height: 100vh;
@@ -48,4 +48,12 @@
 .tab svg {
   width: 24px;
   height: 24px;
+}
+
+/* 넓은 화면: 휴대폰 크기 영역에 그림자를 줘서 구분되게 함. 폰에서는 적용되지 않음 (바깥 배경색은 base.css) */
+@media (min-width: 600px) {
+  .page-area {
+    background: var(--color-bg);
+    box-shadow: 0 0 32px rgb(72 64 86 / 25%);
+  }
 }
