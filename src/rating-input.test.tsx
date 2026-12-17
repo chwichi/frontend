@@ -5,7 +5,7 @@ import type { CategorySummary, ItemWithRating } from './api'
 import { clampMemo, MEMO_MAX_LENGTH, memoLength } from './lib/memo'
 import { routes } from './routes'
 
-const CATEGORY: CategorySummary = { id: 1, code: 'C-ACT-01', name: '창작·감상 활동', totalCount: 3, ratedCount: 1 }
+const CATEGORY: CategorySummary = { id: 1, code: 'C-ACT-01', group: 'ACT', name: '창작·감상 활동', totalCount: 3, ratedCount: 1 }
 
 const ITEMS: ItemWithRating[] = [
   { itemId: 'ACT-001', name: '소설 읽기', rating: 'HIGH', memo: '재밌었어요' },

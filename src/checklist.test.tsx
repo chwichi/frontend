@@ -6,8 +6,8 @@ import { percent, summarize } from './lib/progress'
 import { routes } from './routes'
 
 const CATEGORIES: CategorySummary[] = [
-  { id: 1, code: 'C-ACT-01', name: '창작·감상 활동', totalCount: 3, ratedCount: 1 },
-  { id: 2, code: 'C-FOD-01', name: '음식', totalCount: 2, ratedCount: 0 },
+  { id: 1, code: 'C-ACT-01', group: 'ACT', name: '창작·감상 활동', totalCount: 3, ratedCount: 1 },
+  { id: 2, code: 'C-FOD-01', group: 'FOD', name: '음식', totalCount: 2, ratedCount: 0 },
 ]
 
 const ITEMS: Record<number, ItemWithRating[]> = {
@@ -87,24 +87,48 @@ describe('완료 퍼센트 계산', () => {
 })
 
 describe('카테고리 목록 (SCR-06)', () => {
-  it('카테고리별 평가 수와 완료 퍼센트, 전체 요약을 보여준다', async () => {
+  it('상위 묶음(활동·장소·음식)별 평가 수와 완료 퍼센트, 전체 요약을 보여준다', async () => {
     mockServer()
     openAt('/checklist')
 
     await heading('취향 체크리스트')
     expect(await screen.findByText('지금까지 1개를 평가했어요 · 전체 20%')).toBeTruthy()
 
-    const first = await screen.findByRole('link', { name: /창작·감상 활동/ })
-    expect(within(first).getByText('전체 3개 중 1개 평가')).toBeTruthy()
+    const first = await screen.findByRole('link', { name: /활동/ })
+    expect(within(first).getByText('1개 분야 · 전체 3개 중 1개 평가')).toBeTruthy()
     expect(within(first).getByText('33%')).toBeTruthy()
     const second = screen.getByRole('link', { name: /음식/ })
     expect(within(second).getByText('0%')).toBeTruthy()
+    // 카테고리가 없는 묶음(장소)은 보이지 않음
+    expect(screen.queryByRole('link', { name: /장소/ })).toBeNull()
   })
 
-  it('카테고리 그림은 코드로 찾고, 읽어 줄 글자 없이 장식으로만 둔다', async () => {
+  it('묶음을 열면 그 안의 카테고리(분야) 목록과 묶음 합계를 보여준다', async () => {
+    mockServer()
+    openAt('/checklist/group/ACT')
+
+    await heading('활동')
+    expect(await screen.findByText('전체 3개 중 1개 평가 · 33%')).toBeTruthy()
+    const category = screen.getByRole('link', { name: /창작·감상 활동/ })
+    expect(within(category).getByText('전체 3개 중 1개 평가')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /음식/ })).toBeNull()
+  })
+
+  it('없는 묶음 주소는 찾을 수 없다고 알리고 체크리스트로 돌아갈 수 있다', async () => {
+    mockServer()
+    openAt('/checklist/group/NOPE')
+    expect(await screen.findByText('찾을 수 없는 묶음이에요')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '체크리스트로' }).getAttribute('href')).toBe('/checklist')
+  })
+
+  it('묶음·카테고리 그림은 코드로 찾고, 읽어 줄 글자 없이 장식으로만 둔다', async () => {
     mockServer()
     openAt('/checklist')
+    const group = await screen.findByRole('link', { name: /활동/ })
+    expect(group.querySelector('img')?.getAttribute('src')).toBe('/category-icons/G-ACT.svg')
 
+    cleanup()
+    openAt('/checklist/group/ACT')
     const first = await screen.findByRole('link', { name: /창작·감상 활동/ })
     const icon = first.querySelector('img')
     expect(icon?.getAttribute('src')).toBe('/category-icons/C-ACT-01.svg')
@@ -125,7 +149,7 @@ describe('카테고리 목록 (SCR-06)', () => {
 
   it('평가가 0개여도 별도 빈 화면 없이 0%로 보여준다', async () => {
     mockServer({
-      categories: () => json([{ id: 1, code: 'C-FOD-01', name: '음식', totalCount: 2, ratedCount: 0 }]),
+      categories: () => json([{ id: 1, code: 'C-FOD-01', group: 'FOD', name: '음식', totalCount: 2, ratedCount: 0 }]),
     })
     openAt('/checklist')
     expect(await screen.findByText('지금까지 0개를 평가했어요 · 전체 0%')).toBeTruthy()
@@ -151,7 +175,7 @@ describe('카테고리 목록 (SCR-06)', () => {
     expect(screen.queryByText('아직 준비된 카테고리가 없어요')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
-    expect(await screen.findByRole('link', { name: /창작·감상 활동/ })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: /활동/ })).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -174,12 +198,15 @@ describe('카테고리 목록 (SCR-06)', () => {
     expect(screen.getByRole('status', { name: '불러오는 중' })).toBeTruthy()
   })
 
-  it('카테고리를 누르면 항목 목록으로 이동하고 취향 탭이 강조된다', async () => {
+  it('묶음 → 카테고리를 차례로 눌러 항목 목록으로 이동하고 취향 탭이 강조된다', async () => {
     mockServer()
     const router = openAt('/checklist')
     fireEvent.click(await screen.findByRole('link', { name: /음식/ }))
 
     await heading('음식')
+    expect(router.state.location.pathname).toBe('/checklist/group/FOD')
+    fireEvent.click(await screen.findByRole('link', { name: /음식/ }))
+    await screen.findByText('마라탕 먹기')
     expect(router.state.location.pathname).toBe('/checklist/2')
     const current = screen.getAllByRole('link', { current: 'page' })
     expect(current.map((link) => link.textContent)).toContain('취향')
@@ -281,12 +308,14 @@ describe('항목 목록 (SCR-07)', () => {
     expect(await screen.findByText('소설 읽기')).toBeTruthy()
   })
 
-  it('뒤로 버튼으로 카테고리 목록에 돌아간다', async () => {
+  it('뒤로 버튼으로 묶음의 카테고리 목록에, 한 번 더 누르면 묶음 목록에 돌아간다', async () => {
     mockServer()
     openAt('/checklist/1')
     await heading('창작·감상 활동')
     await screen.findByText('소설 읽기')
     fireEvent.click(screen.getByRole('link', { name: '뒤로' }))
+    await heading('활동')
+    fireEvent.click(await screen.findByRole('link', { name: '뒤로' }))
     await heading('취향 체크리스트')
   })
 })

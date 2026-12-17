@@ -134,7 +134,7 @@ function LoadedItems({ category, items: loadedItems }: { category: CategorySumma
       <PageHeader
         title={category.name}
         description={`전체 ${category.totalCount}개 중 ${ratedCount}개 평가`}
-        backTo="/checklist"
+        backTo={`/checklist/group/${category.group}`}
       />
 
       <div className="filter-chips" role="group" aria-label="평가 필터">
