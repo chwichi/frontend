@@ -1,13 +1,15 @@
 import { Link } from 'react-router'
 import { getCategories } from '../api'
+import CategoryIcon from '../components/CategoryIcon'
 import { EmptyNotice, ListSkeleton, LoadError } from '../components/Feedback'
 import GuideCard from '../components/GuideCard'
 import PageHeader from '../components/PageHeader'
-import { percent, summarize } from '../lib/progress'
+import { groupCategories } from '../lib/groups'
+import { summarize } from '../lib/progress'
 import { useLoad } from '../lib/useLoad'
 import './ChecklistPage.css'
 
-/** 체크리스트 탭의 첫 화면: 카테고리 목록과 완료율 (화면 명세 SCR-06) */
+/** 체크리스트 탭의 첫 화면: 상위 묶음(활동·장소·음식)과 완료율 (화면 명세 SCR-06) */
 function ChecklistPage() {
   const { state, retry } = useLoad(getCategories)
 
@@ -37,21 +39,23 @@ function ChecklistPage() {
 
         {state.status === 'ready' && state.data.length > 0 && (
           <ul className="category-list">
-            {state.data.map((category) => (
-              <li key={category.id}>
-                <Link className="card category-card" to={`/checklist/${category.id}`}>
-                  <span className="category-text">
-                    <span className="card-title">{category.name}</span>
-                    <span className="text-sub">
-                      전체 {category.totalCount}개 중 {category.ratedCount}개 평가
+            {groupCategories(state.data).map((group) => {
+              const total = summarize(group.categories)
+              return (
+                <li key={group.code}>
+                  <Link className="card category-card" to={`/checklist/group/${group.code}`}>
+                    <CategoryIcon file={`G-${group.code}`} />
+                    <span className="category-text">
+                      <span className="card-title">{group.name}</span>
+                      <span className="text-sub">
+                        {group.categories.length}개 분야 · 전체 {total.total}개 중 {total.rated}개 평가
+                      </span>
                     </span>
-                  </span>
-                  <span className="progress-badge">
-                    {percent(category.ratedCount, category.totalCount)}%
-                  </span>
-                </Link>
-              </li>
-            ))}
+                    <span className="progress-badge">{total.percent}%</span>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>

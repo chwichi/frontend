@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#484056" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="32" r="31" fill="#e8e0f2" stroke="none"/>
+<!-- 기록과 표현: 공책과 연필 -->
+<rect x="14" y="14" width="28" height="38" rx="3" fill="#ffffff"/>
+<path d="M20 24h16M20 31h16M20 38h10" stroke-width="2"/>
+<g transform="rotate(32 46 38)"><rect x="42" y="20" width="8" height="24" fill="#f5cf6a"/><path d="M42 44h8l-4 8z" fill="#f6dcc0"/><path d="M42 27h8"/></g>
+</svg>

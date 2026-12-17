@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#484056" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="32" cy="32" r="31" fill="#e8e0f2" stroke="none"/>
+<!-- 야외 탐색: 텐트 -->
+<circle cx="50" cy="16" r="5" fill="#f5cf6a"/>
+<path d="M10 50L32 16l22 34z" fill="#f3a872"/>
+<path d="M32 50l-8-15 8-19 8 19z" fill="#ffffff" stroke-width="2"/>
+<path d="M32 16v34"/>
+<path d="M6 50h52"/>
+</svg>

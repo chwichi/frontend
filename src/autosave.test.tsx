@@ -5,7 +5,7 @@ import { REQUEST_TIMEOUT_MS, type CategorySummary, type ItemWithRating } from '.
 import { SLOW_SAVE_MS } from './lib/useItemEdits'
 import { routes } from './routes'
 
-const CATEGORY: CategorySummary = { id: 1, name: '창작·감상 활동', totalCount: 3, ratedCount: 1 }
+const CATEGORY: CategorySummary = { id: 1, code: 'C-ACT-01', group: 'ACT', name: '창작·감상 활동', totalCount: 3, ratedCount: 1 }
 
 const ITEMS: ItemWithRating[] = [
   { itemId: 'ACT-001', name: '소설 읽기', rating: 'HIGH', memo: null },

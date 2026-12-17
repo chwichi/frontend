@@ -2,6 +2,10 @@ export type RatingValue = 'HIGH' | 'MID' | 'LOW'
 
 export interface CategorySummary {
   id: number
+  /** 카테고리 고유 코드. 아이콘 파일 이름(/category-icons/<code>.svg)으로 씀 */
+  code: string
+  /** 상위 묶음 코드: ACT(활동)·PLC(장소)·FOD(음식) */
+  group: string
   name: string
   totalCount: number
   ratedCount: number
