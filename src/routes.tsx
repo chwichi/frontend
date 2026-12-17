@@ -8,6 +8,7 @@ import MyPage from './pages/MyPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ReportHistoryPage from './pages/ReportHistoryPage'
 import ReportPage from './pages/ReportPage'
+import RouteErrorPage from './pages/RouteErrorPage'
 import SettingsPage from './pages/SettingsPage'
 
 const noTabs: RouteHandle = { hideTabs: true }
@@ -15,6 +16,7 @@ const noTabs: RouteHandle = { hideTabs: true }
 export const routes: RouteObject[] = [
   {
     Component: RootLayout,
+    ErrorBoundary: RouteErrorPage,
     children: [
       { path: '/', Component: HomePage },
       { path: '/checklist', Component: ChecklistPage },

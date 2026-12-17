@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   ApiError,
@@ -80,6 +80,8 @@ function LoadedItems({ category, items: loadedItems }: { category: CategorySumma
   const [pickerId, setPickerId] = useState<string | null>(null)
   // 필터를 보는 중에 평가를 바꾼 항목은 필터를 바꿀 때까지 그대로 둠(눌렀을 때 줄이 사라져 화면이 튀지 않게)
   const [pinnedIds, setPinnedIds] = useState<string[]>([])
+  // 고르거나 Esc로 닫은 뒤 포커스를 돌려줄 항목. 바깥을 눌러 닫을 때는 누른 곳으로 포커스가 가므로 돌려주지 않음
+  const focusBadgeOf = useRef<string | null>(null)
   const { items, failures, slow, changeRating, changeMemo, setDraft, retry } = useItemEdits(loadedItems)
 
   // 선택지가 열려 있을 때 그 바깥을 누르거나 Esc를 누르면 값을 바꾸지 않고 닫음
@@ -91,7 +93,10 @@ function LoadedItems({ category, items: loadedItems }: { category: CategorySumma
       }
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPickerId(null)
+      if (event.key === 'Escape') {
+        focusBadgeOf.current = pickerId
+        setPickerId(null)
+      }
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -101,12 +106,24 @@ function LoadedItems({ category, items: loadedItems }: { category: CategorySumma
     }
   }, [pickerId])
 
+  // 선택지가 닫힌 뒤 선택지 버튼이 사라지므로, 포커스를 그 항목의 평가 칸으로 돌려줌
+  useEffect(() => {
+    const itemId = focusBadgeOf.current
+    if (pickerId !== null || itemId === null) return
+    focusBadgeOf.current = null
+    const badges = document.querySelectorAll<HTMLElement>('[data-rating-badge]')
+    Array.from(badges)
+      .find((badge) => badge.dataset.ratingBadge === itemId)
+      ?.focus()
+  }, [pickerId])
+
   const ratedCount = items.filter((item) => item.rating !== null).length
   const visible = items.filter(
     (item) => matchesFilter(item.rating, filter) || pinnedIds.includes(item.itemId),
   )
 
   const pick = (itemId: string, rating: RatingValue | null) => {
+    focusBadgeOf.current = itemId
     setPickerId(null)
     setPinnedIds((ids) => (ids.includes(itemId) ? ids : [...ids, itemId]))
     void changeRating(itemId, rating)

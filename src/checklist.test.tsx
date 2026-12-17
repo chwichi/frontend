@@ -159,7 +159,7 @@ describe('카테고리 목록 (SCR-06)', () => {
     expect(screen.getByRole('status', { name: '불러오는 중' })).toBeTruthy()
   })
 
-  it('카테고리를 누르면 항목 목록으로 이동하고 체크리스트 탭이 강조된다', async () => {
+  it('카테고리를 누르면 항목 목록으로 이동하고 취향 탭이 강조된다', async () => {
     mockServer()
     const router = openAt('/checklist')
     fireEvent.click(await screen.findByRole('link', { name: /음식/ }))
@@ -167,7 +167,7 @@ describe('카테고리 목록 (SCR-06)', () => {
     await heading('음식')
     expect(router.state.location.pathname).toBe('/checklist/2')
     const current = screen.getAllByRole('link', { current: 'page' })
-    expect(current.map((link) => link.textContent)).toContain('체크리스트')
+    expect(current.map((link) => link.textContent)).toContain('취향')
   })
 })
 

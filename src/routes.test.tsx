@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from './routes'
@@ -29,7 +29,7 @@ afterEach(() => {
 describe('주소로 바로 들어가기', () => {
   it.each([
     ['/', '홈', '홈'],
-    ['/checklist', '취향 체크리스트', '체크리스트'],
+    ['/checklist', '취향 체크리스트', '취향'],
     ['/report', '레포트', '레포트'],
     ['/report/history', '지난 레포트', '레포트'],
     ['/me', '마이', '마이'],
@@ -72,5 +72,34 @@ describe('화면 이동', () => {
     fireEvent.click(await screen.findByRole('link', { name: '홈으로' }))
     await title('홈')
     expect(tabBar()).not.toBeNull()
+  })
+})
+
+describe('예상 못 한 오류', () => {
+  it('화면을 그리다 오류가 나면 기본 오류 화면 대신 안내와 홈으로 가는 길을 보여준다', async () => {
+    function Boom(): never {
+      throw new Error('내부 사정 abc')
+    }
+    const [layout] = routes
+    const router = createMemoryRouter(
+      [
+        {
+          Component: layout.Component,
+          ErrorBoundary: layout.ErrorBoundary,
+          children: [...(layout.children ?? []), { path: '/boom', Component: Boom }],
+        },
+      ],
+      { initialEntries: ['/boom'] },
+    )
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<RouterProvider router={router} />)
+
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByText(/오류가 났어요/)).toBeTruthy()
+    expect(screen.queryByText(/내부 사정/)).toBeNull()
+    expect(screen.getByRole('link', { name: '홈으로' }).getAttribute('href')).toBe('/')
+    expect(screen.getByRole('button', { name: '새로고침' })).toBeTruthy()
+    expect(logged).toHaveBeenCalled()
+    logged.mockRestore()
   })
 })

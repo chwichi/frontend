@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { RatingValue } from '../api'
 import type { EditableItem, SaveFailure } from '../lib/useItemEdits'
 import { RATING_LABEL } from '../lib/rating'
@@ -38,6 +39,17 @@ function ItemRow({
   onCommitMemo,
   onRetry,
 }: Props) {
+  const pickerRef = useRef<HTMLDivElement>(null)
+
+  // 선택지가 열리면 키보드·스크린리더 사용자가 바로 고를 수 있게 선택된 값(없으면 첫 값)으로 포커스를 옮김
+  useEffect(() => {
+    if (!pickerOpen) return
+    const picker = pickerRef.current
+    const target =
+      picker?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ?? picker?.querySelector('button')
+    target?.focus()
+  }, [pickerOpen])
+
   return (
     <li className="card item-row">
       <div className="item-main">
@@ -55,6 +67,7 @@ function ItemRow({
             type="button"
             className={`rating-badge rating-${item.rating}`}
             aria-label={`평가 ${RATING_LABEL[item.rating]}, 바꾸기`}
+            data-rating-badge={item.itemId}
             onClick={onOpenPicker}
           >
             {savingRating ? <span className="spinner" aria-hidden="true" /> : RATING_LABEL[item.rating]}
@@ -64,6 +77,7 @@ function ItemRow({
             type="button"
             className="rating-badge rating-none"
             aria-label="아직 평가하지 않았어요, 평가하기"
+            data-rating-badge={item.itemId}
             onClick={onOpenPicker}
           >
             {savingRating ? <span className="spinner" aria-hidden="true" /> : '›'}
@@ -71,7 +85,7 @@ function ItemRow({
         )}
 
         {pickerOpen && (
-          <div className="rating-picker" role="group" aria-label={`${item.name} 평가 선택`} data-rating-picker>
+          <div ref={pickerRef} className="rating-picker" role="group" aria-label={`${item.name} 평가 선택`} data-rating-picker>
             {CHOICES.map((choice) => {
               const selected = item.rating === choice
               return (
